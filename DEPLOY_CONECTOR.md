@@ -28,6 +28,10 @@ Ahí viven las keys de Garmin, los tokens y todos los análisis. Sin volumen se 
 | `APEX_INVITE_CODE` | un código para tu beta, p. ej. `NHBC2026` (vacío = cualquiera puede registrarse) |
 | `APEX_SYNC_EVERY_HOURS` | `3` |
 | `ANTHROPIC_API_KEY` | opcional, solo para los briefs con IA de los motores |
+| `INTERVALS_API_KEY__<USER_ID>` | opcional, una por ciclista: su API key de Intervals.icu, para mandar entrenamientos al Garmin |
+
+El nombre exacto con el `USER_ID` lo dice `apex_enviar_entreno` cuando falta la clave. La key se crea en
+Intervals.icu → Settings → Developer Settings. Ahí mismo hay que conectar Garmin y activar "Upload planned workouts".
 
 Railway reinicia solo. Prueba `https://TU-URL/health` → `{"ok": true}`.
 
@@ -61,6 +65,7 @@ Cada quien ve solo sus datos (el token de Claude identifica al usuario).
 | `apex_actividades` / `apex_actividad` | lista y análisis completo de rides |
 | `apex_tendencias` | readiness y sueño en el tiempo, correlaciones personales |
 | `apex_guardar_nota` | etiqueta, RPE y notas por ride |
+| `apex_enviar_entreno` | manda la sesión de un día al Garmin, vía Intervals.icu |
 | `apex_sincronizar` / `apex_estado_sync` | traer lo nuevo de Garmin |
 
 ## Probar en local

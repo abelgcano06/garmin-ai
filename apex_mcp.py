@@ -15,12 +15,13 @@ import os
 from typing import Annotated
 from urllib.parse import urlparse
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
+import apex_intervals as I
 import apex_tools as T
 from apex_auth import SCOPE, ApexOAuthProvider, user_email
 
@@ -38,6 +39,7 @@ Cómo usarlo:
 - Para forma, fatiga, FTP o curva de potencia: apex_carga.
 - Para rides: apex_actividades para encontrarlos y apex_actividad con el id para el análisis completo.
 - Para patrones (qué le afecta más, cómo evoluciona): apex_tendencias.
+- Para mandar la sesión de un día al Garmin del usuario: apex_enviar_entreno, solo si lo pidió.
 - Si los datos se ven viejos o falta un día, apex_sincronizar y luego apex_estado_sync.
 Responde en el idioma del usuario, con números concretos, y explica los términos técnicos (CTL, TSB, VI) la primera vez.
 Readiness: ≥80 carga alta, 65–79 normal, 50–64 precaución, 35–49 recuperación activa, <35 descanso."""
@@ -172,6 +174,24 @@ def apex_sincronizar(dias: Annotated[int, Field(ge=1, le=90)] = 7) -> dict:
     if not email:
         raise PermissionError("No encontré tu correo de Garmin. Vuelve a conectar Apex.")
     return T.sincronizar(uid, email, dias)
+
+
+class Bloque(BaseModel):
+    nombre: str = Field(description="Calentamiento, Sweet spot, Suave…")
+    segundos: int = Field(gt=0, le=36000)
+    watts_min: int | None = Field(default=None, ge=0, le=2000, description="Vacío = bloque libre, sin meta")
+    watts_max: int | None = Field(default=None, ge=0, le=2000)
+
+
+@mcp.tool(annotations={"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True})
+def apex_enviar_entreno(
+    fecha: Annotated[str, Field(description="Día de la sesión, YYYY-MM-DD")],
+    nombre: Annotated[str, Field(max_length=80)],
+    bloques: Annotated[list[Bloque], Field(min_length=1, max_length=50)],
+) -> dict:
+    """Manda la sesión de UN día al Garmin del usuario vía Intervals.icu. Si Apex ya había mandado
+    una ese día, la reemplaza; no toca lo demás del calendario."""
+    return I.enviar(_uid(), fecha, nombre, [b.model_dump() for b in bloques])
 
 
 @mcp.tool(annotations=RO)
